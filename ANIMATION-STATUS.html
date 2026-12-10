@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eyeless Cat — Animation Status</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --ink: #17202b;
+    --muted: #667085;
+    --line: #d9dee7;
+    --blue: #2456a6;
+    --green: #16794c;
+    --amber: #9a6a00;
+    --red: #b42318;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: rgba(255,255,255,.94);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  .wrap { width: min(1040px, calc(100% - 32px)); margin: 0 auto; }
+  .topbar { padding: 18px 0 14px; }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); margin: 0; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 0 0 16px;
+  }
+  input[type="search"], input[type="text"] {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    padding: 9px 13px;
+    min-height: 38px;
+  }
+  input[type="search"] { flex: 1 1 220px; }
+  button, select {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 12px;
+    min-height: 38px;
+    cursor: pointer;
+    font: inherit;
+  }
+  button:hover, select:hover { border-color: #aab4c4; }
+  button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .progress {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 0 0 16px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .bar { height: 8px; background: #e4e9f0; border-radius: 999px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0%; background: var(--green); transition: width .2s ease; }
+  main { padding: 22px 0 42px; }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  section h2 {
+    margin: 0;
+    padding: 14px 16px;
+    font-size: 16px;
+    border-bottom: 1px solid var(--line);
+    background: #fbfcfe;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.2fr) 170px minmax(180px, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding: 11px 16px;
+    border-top: 1px solid #edf0f4;
+  }
+  .row:first-of-type { border-top: 0; }
+  .name { min-width: 0; }
+  .label { font-weight: 650; overflow-wrap: anywhere; }
+  .file { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+  .row[data-status="done"] { box-shadow: inset 4px 0 0 var(--green); }
+  .row[data-status="progress"] { box-shadow: inset 4px 0 0 var(--amber); }
+  .row[data-status="fix"] { box-shadow: inset 4px 0 0 var(--red); }
+  .row select { width: 100%; font-weight: 650; }
+  .note { width: 100%; }
+  .empty {
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 22px;
+    text-align: center;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 13px;
+    padding: 0 0 30px;
+  }
+  .hidden { display: none !important; }
+  @media (max-width: 760px) {
+    .row { grid-template-columns: 1fr; }
+    .progress { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <h1>Eyeless Cat — Animation Status</h1>
+    <p class="sub">Sheets are sorted into family subfolders. Mark each as done, in progress, or needing a fix — changes save automatically in this browser.</p>
+  </div>
+  <div class="wrap">
+    <div class="controls" aria-label="Tracker controls">
+      <input id="search" type="search" placeholder="Search animations or files..." aria-label="Search animations">
+      <button type="button" data-filter="all" class="active">All</button>
+      <button type="button" data-filter="done">Done</button>
+      <button type="button" data-filter="progress">In progress</button>
+      <button type="button" data-filter="fix">Needs fix</button>
+      <button type="button" data-filter="todo">Not started</button>
+    </div>
+    <div class="progress" aria-live="polite">
+      <span id="progressText">0 done</span>
+      <div class="bar" aria-hidden="true"><div id="progressBar"></div></div>
+      <span id="savedText">Saved locally</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="groups"></div>
+  <div id="empty" class="empty hidden">No animations match this filter.</div>
+</main>
+
+<footer class="wrap">
+  <p style="margin:0 0 6px">Green stripe = done, amber = in progress, red = needs fix. Every change is saved automatically in this browser for this file — no export or import needed.</p>
+  <p style="margin:0">Notes are pre-filled with the audit findings, and you can edit them freely.</p>
+</footer>
+
+<script>
+const STORAGE_KEY = "eyeless-cat-animation-status-v2";
+
+const STATUS = {
+  todo: "Not started",
+  progress: "In progress",
+  done: "Done",
+  fix: "Needs fix"
+};
+
+const GROUPS = [
+  {
+    name: "Idle",
+    items: [
+      { file: "Idle/idle-standing.jpeg", label: "Idle standing", status: "done" },
+      { file: "Idle/idle-to-running.jpeg", label: "Idle to running", status: "done" },
+      { file: "Idle/idle-to-walking.jpeg", label: "Idle to walking", status: "done" },
+      { file: "Idle/idle-to-jumping.jpeg", label: "Idle to jumping", status: "fix", note: "f01 matches the idle sit, but the end frame does not hand off cleanly into the jump cycle." },
+      { file: "Idle/idle-to-floating.jpeg", label: "Idle to floating", status: "todo" },
+      { file: "Idle/idle-to-stealth.jpeg", label: "Idle to stealth", status: "todo" },
+      { file: "Idle/idle-to-startled-jump.jpeg", label: "Idle to startled jump", status: "todo" },
+      { file: "Idle/idle-sneeze and shake.jpeg", label: "Idle sneeze and shake", status: "todo" },
+      { file: "Idle/idle-belly-rub.jpeg", label: "Idle belly rub", status: "todo" },
+      { file: "Idle/idle-bat-sway.jpeg", label: "Idle bat sway / swat", status: "todo" }
+    ]
+  },
+  {
+    name: "Running",
+    items: [
+      { file: "Running/running.jpeg", label: "Running", status: "done" },
+      { file: "Running/running-to-idle.jpeg", label: "Running to idle", status: "done" },
+      { file: "Running/running-to-walking.jpeg", label: "Running to walking", status: "done" },
+      { file: "Running/running-to-jumping.jpeg", label: "Running to jumping", status: "fix", note: "Frames 01-05 face LEFT, 06-30 face RIGHT: mirror flip mid-sheet." }
+    ]
+  },
+  {
+    name: "Walking",
+    items: [
+      { file: "Walking/walk.jpeg", label: "Walking", status: "done", note: "Faces LEFT, mirrored against running." },
+      { file: "Walking/walking-to-idle.jpeg", label: "Walking to idle", status: "done" },
+      { file: "Walking/walking-to-running.jpeg", label: "Walking to running", status: "done" }
+    ]
+  },
+  {
+    name: "Jumping and Landing",
+    items: [
+      { file: "Jumping and Landing/jumping cycle.jpeg", label: "Jumping cycle", status: "fix", note: "f01 is an idle sit instead of a jump pose." },
+      { file: "Jumping and Landing/jumping-to-floating.jpeg", label: "Jumping to floating", status: "todo" },
+      { file: "Jumping and Landing/landing.jpeg", label: "Landing", status: "fix", note: "Faces LEFT, mirrored against the RIGHT standard." },
+      { file: "Jumping and Landing/landing-to-walking.jpeg", label: "Landing to walking", status: "todo" },
+      { file: "Jumping and Landing/landing-to-runing.jpeg", label: "Landing to running", status: "fix", note: "Whole sheet mirrored vs running; filename typo 'runing'." }
+    ]
+  },
+  {
+    name: "Floating",
+    items: [
+      { file: "Floating/floating.jpeg", label: "Floating facing us", status: "fix", note: "Front view; loop is loose (f30 vs f01 does not close)." },
+      { file: "Floating/floating and curve.jpeg", label: "Floating and curving around", status: "todo" },
+      { file: "Floating/floating-to-idle.jpeg", label: "Floating to idle", status: "todo" },
+      { file: "Floating/floating-to-running.jpeg", label: "Floating to running", status: "fix", note: "Hard 90-degree pop at f05 to f06." }
+    ]
+  },
+  {
+    name: "Stealth",
+    items: [
+      { file: "Stealth/stealth.jpeg", label: "Stealth", status: "todo", note: "3x10 layout with numbers below cells, not the standard 5x6." },
+      { file: "Stealth/stealth-to-idle.jpeg", label: "Stealth to idle", status: "todo" },
+      { file: "Stealth/stealth-to-bouncing.jpeg", label: "Stealth to bouncing", status: "todo" }
+    ]
+  },
+  {
+    name: "Actions",
+    items: [
+      { file: "Actions/hobbing.jpeg", label: "Hobbing / hopping", status: "todo", note: "3x10 layout with numbers below cells, not the standard 5x6." },
+      { file: "Actions/pouncing.jpeg", label: "Pouncing", status: "todo" },
+      { file: "Actions/rolling-over.jpeg", label: "Rolling over", status: "todo" },
+      { file: "Actions/stretch.jpeg", label: "Stretching", status: "todo" },
+      { file: "Actions/grooming.jpeg", label: "Grooming", status: "todo" }
+    ]
+  }
+];
+
+const ALL_ITEMS = GROUPS.flatMap(group => group.items.map(item => ({ ...item, group: group.name })));
+let state = loadState();
+let activeFilter = "all";
+
+function defaultState() {
+  const next = {};
+  for (const item of ALL_ITEMS) {
+    next[item.file] = { status: item.status, note: item.note || "" };
+  }
+  return next;
+}
+
+function loadState() {
+  const fallback = defaultState();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (!saved || typeof saved !== "object") return fallback;
+    for (const item of ALL_ITEMS) {
+      const entry = saved[item.file] || saved[item.file.split("/").pop()];
+      if (entry && STATUS[entry.status]) {
+        fallback[item.file] = {
+          status: entry.status,
+          note: String(entry.note || item.note || "")
+        };
+      }
+    }
+  } catch (_) {
+    // Keep the in-memory defaults if browser storage is unavailable.
+  }
+  return fallback;
+}
+
+function saveState(message = "Saved locally") {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    document.getElementById("savedText").textContent = message + " · " + new Date().toLocaleTimeString();
+  } catch (_) {
+    document.getElementById("savedText").textContent = "Storage unavailable in this browser";
+  }
+  updateProgress();
+}
+
+function getState(file) {
+  if (!state[file]) state[file] = { status: "todo", note: "" };
+  return state[file];
+}
+
+function statusOptions(selected) {
+  return Object.entries(STATUS)
+    .map(([value, label]) => `<option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>`)
+    .join("");
+}
+
+function render() {
+  const host = document.getElementById("groups");
+  const query = document.getElementById("search").value.trim().toLowerCase();
+  host.innerHTML = "";
+  let visibleCount = 0;
+
+  for (const group of GROUPS) {
+    const section = document.createElement("section");
+    const heading = document.createElement("h2");
+    const doneCount = group.items.filter(item => getState(item.file).status === "done").length;
+    heading.textContent = `${group.name} — ${doneCount}/${group.items.length} done`;
+    section.appendChild(heading);
+    let sectionVisible = 0;
+
+    for (const item of group.items) {
+      const current = getState(item.file);
+      const matchesFilter = activeFilter === "all" || current.status === activeFilter;
+      const matchesQuery = !query || item.label.toLowerCase().includes(query) || item.file.toLowerCase().includes(query) || group.name.toLowerCase().includes(query);
+      if (!matchesFilter || !matchesQuery) continue;
+
+      sectionVisible++;
+      visibleCount++;
+      const row = document.createElement("div");
+      row.className = "row";
+      row.dataset.status = current.status;
+      row.innerHTML = `
+        <div class="name">
+          <div class="label">${item.label}</div>
+          <div class="file">${item.file}</div>
+        </div>
+        <label>
+          <span class="hidden">Status for ${item.label}</span>
+          <select data-action="status" data-file="${item.file}">${statusOptions(current.status)}</select>
+        </label>
+        <label>
+          <span class="hidden">Note for ${item.label}</span>
+          <input class="note" data-action="note" data-file="${item.file}" type="text" value="${escapeHtml(current.note)}" placeholder="Note (optional)">
+        </label>`;
+      section.appendChild(row);
+    }
+
+    if (sectionVisible) host.appendChild(section);
+  }
+
+  document.getElementById("empty").classList.toggle("hidden", visibleCount !== 0);
+  updateProgress();
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function updateProgress() {
+  const done = ALL_ITEMS.filter(item => getState(item.file).status === "done").length;
+  const progress = ALL_ITEMS.filter(item => getState(item.file).status === "progress").length;
+  const pct = ALL_ITEMS.length ? Math.round((done / ALL_ITEMS.length) * 100) : 0;
+  document.getElementById("progressText").textContent = `${done} done · ${progress} in progress · ${ALL_ITEMS.length} total`;
+  document.getElementById("progressBar").style.width = pct + "%";
+}
+
+document.getElementById("groups").addEventListener("change", event => {
+  const target = event.target;
+  const file = target.dataset.file;
+  if (!file) return;
+  if (target.dataset.action === "status") {
+    getState(file).status = target.value;
+    target.closest(".row").dataset.status = target.value;
+    saveState();
+  }
+});
+
+document.getElementById("groups").addEventListener("input", event => {
+  const target = event.target;
+  if (target.dataset.action !== "note") return;
+  getState(target.dataset.file).note = target.value;
+  saveState();
+});
+
+document.querySelectorAll("[data-filter]").forEach(button => {
+  button.addEventListener("click", () => {
+    activeFilter = button.dataset.filter;
+    document.querySelectorAll("[data-filter]").forEach(item => item.classList.toggle("active", item === button));
+    render();
+  });
+});
+
+document.getElementById("search").addEventListener("input", render);
+
+render();
+saveState();
+</script>
+</body>
+</html>

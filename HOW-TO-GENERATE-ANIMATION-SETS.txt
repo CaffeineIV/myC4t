@@ -1,0 +1,228 @@
+================================================================================
+EYELESS CAT — ANIMATION SET GENERATION GUIDE
+How to produce a new 30-frame animation sheet for ANY animation, in this style.
+================================================================================
+
+Last updated: 2026-12-09
+
+
+--------------------------------------------------------------------------------
+1. WHAT ONE "ANIMATION SET" IS
+--------------------------------------------------------------------------------
+One animation = ONE image (a sprite sheet), not 30 separate files.
+
+    Layout : 5 rows x 6 columns = 30 equal square cells
+    Grid   : thin light-grey cell borders (1px), pure white background
+    Cells  : one complete full-body cat per cell, identical scale,
+             identical camera angle, horizontally centred,
+             consistent ground baseline
+    Labels : frame number top-left of each cell, dark grey, small:
+             01, 02, 03 ... 30
+    Header : two centred lines at the top
+             Line 1 (bold caps):
+               EYELESS CAT — <ANIMATION NAME> • 30 FRAMES ANIMATION SET (30 FPS)
+             Line 2 (smaller):
+               STANDALONE SEQUENCE • 5 ROWS × 6 COLUMNS • FRAMES 01-30
+
+Frame 30 must flow back into frame 01 → the set loops seamlessly.
+
+
+--------------------------------------------------------------------------------
+2. CHARACTER LOCK — NEVER CHANGE THIS BLOCK
+--------------------------------------------------------------------------------
+Paste this verbatim into every generation. It is the single most important part;
+most bad outputs come from dropping it or paraphrasing it.
+
+    CHARACTER LOCK (must not change): an eyeless cat made of simple flat
+    rounded shapes — NO EYES AT ALL, no facial features except a tiny muzzle
+    bump; deep charcoal navy-blue body (#2e3444), pale blue-grey chest/belly
+    patch, short pointed ears, long tail; tiny soft grey oval shadow under the
+    body. Minimalist flat vector illustration, only two flat tones plus one
+    shadow tone, crisp clean edges, no gradients, no texture, no outlines,
+    pure white background.
+
+The eyes are the #1 failure mode. Models add eyes by default even when told not
+to. Always say "NO EYES AT ALL" — and say it TWICE (once in the character block,
+once in the closing line) if the first attempt comes back with eyes.
+
+
+--------------------------------------------------------------------------------
+3. FULL PROMPT TEMPLATE — copy, replace the ALL-CAPS slots
+--------------------------------------------------------------------------------
+Create a 30-FRAME ANIMATION SPRITE SHEET for the exact cat character shown in
+the reference images.
+
+<PASTE THE CHARACTER LOCK BLOCK FROM SECTION 2 HERE>
+
+ANIMATION: <ANIMATION NAME>. <MOTION DESCRIPTION — see section 4 for how to
+write it. Must describe the actual cycle phases and where the loop closes.>
+
+LAYOUT: exactly 5 rows x 6 columns = 30 equal square cells, thin light-grey
+gridlines on white. Each cell contains ONE complete full-body cat pose,
+identical scale and identical camera angle in every cell, horizontally
+centred on a consistent baseline. Small frame number in the top-left of each
+cell in dark grey: 01, 02, 03 ... 30.
+
+HEADER (centred at top, bold black condensed sans-serif caps):
+"EYELESS CAT — <ANIMATION NAME> • 30 FRAMES ANIMATION SET (30 FPS)"
+and a smaller subtitle:
+"STANDALONE SEQUENCE • 5 ROWS x 6 COLUMNS • FRAMES 01-30".
+
+Frame 30 must flow back into frame 01 for a seamless loop.
+NO EYES. Output at the maximum resolution you can produce, extremely sharp
+and clean.
+
+
+--------------------------------------------------------------------------------
+4. HOW TO WRITE THE MOTION BLOCK
+--------------------------------------------------------------------------------
+The model cannot invent a believable cycle from a title. Give it the phases.
+
+ALWAYS STATE:
+  - View / camera angle: front-facing, side profile, three-quarter, top-down.
+  - Facing direction for profile shots: "cat faces LEFT, camera perfectly
+    side-on". Profile shots drift or flip if you omit this.
+  - The phase list, in order (extension → gather → push → flight → contact).
+  - What the tail does (it lags behind the body — say so).
+  - Whether the cat is grounded or airborne. Airborne = "small soft shadow blob
+    well below the paws, no ground contact".
+
+NEVER SAY "just repeat the pose" — models will literally duplicate one drawing.
+Instead say "30 distinct poses", "legs must actually alternate through
+believable phases, not repeat the same pose".
+
+GOOD EXAMPLES (already used):
+
+  WALKING
+    Side profile, cat faces LEFT, camera perfectly side-on, calm and relaxed.
+    One complete walk cycle across 30 frames: two full steps (left front +
+    right back, then right front + left back), diagonal leg pairs moving in
+    sequence, slight body bob, head steady, tail softly swaying with a slow
+    counter-swing.
+
+  RUNNING
+    Side profile, cat faces LEFT. One complete gallop cycle: extended stretch,
+    gathered crouch, push-off, airborne suspension with all four paws off the
+    ground, front contact, back contact — with spine flexing and tail
+    streaming behind.
+
+  FLOATING (FACING US)
+    Body upright / vertical, front view facing the camera, front paws hanging
+    loosely downward, tail curling and swaying, back paws tucked slightly.
+    One complete hover cycle: gentle rise, float at apex, slow sink, settle —
+    tail and paws lagging behind like floating.
+
+  FLOATING AND CURVING AROUND
+    Drifts along a wide circular path, leaning and banking into the curve.
+    Starts facing the camera, rotates smoothly through three-quarter into side
+    profile, banking left, body arcing, tail streaming behind the curve.
+    Completes about one full revolution and returns to the starting angle.
+
+  IDLE STANDING
+    Sits upright and still, facing the camera, front paws together, tail
+    curling out to one side. Subtle breathing idle, NOT a static repeat:
+    chest rising and falling, body very slightly stretching and compressing,
+    one ear twitch mid-sequence, tail tip flicking lazily, tiny head settle.
+
+CLASSIC TWELVE-PRINCIPLES REMINDERS THAT MATTER HERE:
+  - Anticipation before any big move.
+  - Overlapping action: tail, ears and paws follow 1-3 frames behind the body.
+  - Arcs: paws and tail tips travel on curves, never straight lines.
+  - Squash & stretch on airborne and landing poses, subtle on idle.
+  - Volume stays constant — the cat must not grow or shrink between cells.
+
+
+--------------------------------------------------------------------------------
+5. MODEL + SETTINGS
+--------------------------------------------------------------------------------
+MODEL      : openrouter/google/gemini-nano-banana-3  ("Nano Banana 3")
+             Fallbacks, in order of how well they hold this style:
+               openrouter/google/gemini-3-pro-image   (Nano Banana Pro)
+               openrouter/google/gemini-nano-banana-2.1
+
+REFERENCE IMAGES (pass 2-3 every time — this is what keeps the cat on-model):
+  1. A front / seated sheet   -> idle-standing.jpeg
+  2. A motion sheet in the same camera angle as the target
+     (side profile target  -> running.jpeg  |  airborne -> floating.jpeg)
+  3. The previous sheet of the SAME animation, if one exists, so the new
+     version can be compared directly.
+
+Resolution: the model does not take a pixel target. "8K" in the prompt has
+  little effect — treat the returned file as the master and upscale it
+  (Topaz Gigapixel, or Real-ESRGAN / waifu2x for flat vector art) if you
+  truly need 7680 x 4320. Flat two-tone art upscales almost losslessly, so
+  this step is safe. A 5x6 grid at 4K gives roughly 600px per frame, which
+  is plenty for in-engine sprites and for tracing.
+
+Batch note: one call = one sheet. Five animations = five calls.
+
+KNOWN FAILURES — check these first when a generation errors out:
+  - "This model is from OpenCode API ... your balance is empty"
+      -> the native OpenCode provider is unfunded. Top up balance or use
+         another provider. Not a prompt problem.
+  - [{"expected":"object","code":"invalid_type","path":["provider"],
+     "message":"Invalid input: expected object, received string"}]
+      -> the harness is sending a malformed 'provider' field on that
+         OpenRouter image route. Try a different model/provider id; retrying
+         the same one will fail identically.
+  - "ECONNRESET: socket connection was closed unexpectedly"
+      -> usually transient, or too many heavy image jobs fired at once.
+         Re-send ONE at a time, not a parallel batch.
+  None of these are caused by the prompt, so do not rewrite the prompt
+  trying to fix them.
+
+
+--------------------------------------------------------------------------------
+6. OUTPUT NAMING
+--------------------------------------------------------------------------------
+Keep the existing convention so the folder stays sortable:
+
+    <ANIMATION-NAME>.jpeg            original reference set
+    8K_<ANIMATION-NAME>.jpeg         regenerated high-res set  (or .png)
+
+Use the same words as the in-engine state name, lowercase, hyphens instead of
+spaces:
+    idle-standing, walk, running, jumping-cycle, floating,
+    floating-and-curving, landing, pouncing, stealth, grooming, hobbing
+
+Fix the one existing typo when you touch it: landing-to-runing.jpeg
+-> landing-to-running.jpeg
+
+
+--------------------------------------------------------------------------------
+7. QA CHECKLIST — reject and regenerate if ANY line fails
+--------------------------------------------------------------------------------
+[ ] Eyes: absolutely none anywhere on the sheet.
+[ ] Body colour is the deep navy charcoal, belly patch pale blue-grey.
+[ ] Exactly 5 rows x 6 columns, 30 numbered cells, no merged or missing cells.
+[ ] Same scale in all 30 cells — the cat does not grow or shrink.
+[ ] Same camera angle in all 30 cells — no drifting/flipping between cells.
+[ ] Consistent ground baseline and shadow position.
+[ ] Poses are genuinely different — no duplicated or near-duplicated cells.
+[ ] The cycle reads as motion when you flick through frames 01 -> 30.
+[ ] Frame 30 loops cleanly back into frame 01.
+[ ] Header text spelled correctly, including the animation name.
+[ ] Pure white background, thin gridlines, no page border or drop shadow
+    behind the whole sheet.
+
+
+--------------------------------------------------------------------------------
+8. TRANSITION SETS (when you get to them)
+--------------------------------------------------------------------------------
+Transitions are generated exactly like cycles, with two differences:
+
+  1. Name it "A-TO-B":  idle-to-running, running-to-jumping, landing-to-running
+  2. Frames 01-06 must be a clean copy of the END of animation A, and frames
+     25-30 must be a clean copy of the START of animation B. Only the middle
+     frames invent new in-between poses. Say this explicitly in the prompt:
+
+        Frames 01-06 match the final pose of <A>; frames 25-30 match the
+        opening pose of <B>; frames 07-24 are the transition between them.
+
+Missing pairs right now (no in/out transition exists yet):
+    walk, stealth, pouncing, rolling-over, stretch, grooming, hobbing
+
+
+================================================================================
+END OF GUIDE
+================================================================================
